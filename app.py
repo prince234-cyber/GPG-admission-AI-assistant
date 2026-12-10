@@ -459,15 +459,21 @@ def chat():
             # ----------------------------------------------------
 
             pdf_context = "\n\n".join(
-                chunk["text"]
+                chunk.get("text", "")
+                if isinstance(chunk, dict)
+                else (
+                    chunk.page_content
+                    if hasattr(chunk, "page_content")
+                    else str(chunk)
+                )
                 for chunk in relevant_chunks
-                if chunk.get("text")
             )
 
             print(
                 "[PDF CONTEXT] Characters:",
-                len(pdf_context),
+                len(pdf_context)
             )
+
 
             pdf_result = answer_from_pdf(
                 user_message,
@@ -527,10 +533,7 @@ def chat():
                     "[FINAL SOURCE] PDF"
                 )
                 return jsonify({
-                    "reply": (
-                        "According to the GPG admission document:\n\n"
-                        f"{pdf_result['answer']}"
-                    ),
+                    "reply": pdf_result["answer"],
                     "sources": [],
                     "source_type": "PDF",
                 })
@@ -570,11 +573,7 @@ def chat():
                 print("[WEB RESULT] Reliable answer found: YES")
                 print("[FINAL SOURCE] WEB")
                 return jsonify({
-                    "reply": (
-                        "I couldn't find this information in the available GPG PDF, "
-                        "so I checked reliable online sources.\n\n"
-                        f"{web_result['answer']}"
-                    ),
+                    "reply": web_result["answer"],
                     "sources": web_result.get("sources", []),
                     "source_type": "WEB",
                 })
@@ -600,4 +599,4 @@ def chat():
 
 
 if __name__ == "__main__":
-    app.run(debug= False)
+    app.run(debug=True)
